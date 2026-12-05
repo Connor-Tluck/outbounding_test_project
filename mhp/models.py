@@ -25,6 +25,8 @@ class Lead(SQLModel, table=True):
     city: Optional[str] = None
     state: Optional[str] = Field(default=None, index=True)
     zip: Optional[str] = None
+    county: Optional[str] = Field(default=None, index=True)
+    size: Optional[str] = Field(default=None, index=True)  # small | medium | large
     lat: Optional[float] = None
     lng: Optional[float] = None
     geocode_status: str = Field(default="pending", index=True)
@@ -54,8 +56,19 @@ def get_engine(path: Optional[Path] = None):
         url = "sqlite://" if key == ":memory:" else f"sqlite:///{path}"
         engine = create_engine(url, connect_args={"check_same_thread": False})
         SQLModel.metadata.create_all(engine)
+        _add_missing_columns(engine)
         _engines[key] = engine
     return _engines[key]
+
+
+def _add_missing_columns(engine) -> None:
+    """Tiny migration: add columns introduced after a database was created."""
+    from sqlalchemy import inspect, text
+    have = {c["name"] for c in inspect(engine).get_columns("lead")}
+    with engine.begin() as conn:
+        for col in Lead.__table__.columns:
+            if col.name not in have:
+                conn.execute(text(f"ALTER TABLE lead ADD COLUMN {col.name} {col.type.compile(engine.dialect)}"))
 
 
 def get_session(path: Optional[Path] = None) -> Session:

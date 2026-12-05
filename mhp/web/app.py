@@ -30,7 +30,8 @@ def lead_props(lead: Lead) -> dict:
         "id": lead.id, "park_name": lead.park_name, "owner_name": lead.owner_name,
         "company": lead.company, "phone": lead.phone,
         "phone_display": format_phone_display(lead.phone), "email": lead.email,
-        "address": lead.one_line_address(), "state": lead.state,
+        "address": lead.one_line_address(), "state": lead.state, "city": lead.city,
+        "county": lead.county, "size": lead.size,
         "status": lead.status, "dnc": lead.dnc, "notes": lead.notes or "",
         "source": lead.source, "geocode_status": lead.geocode_status,
         "matched_address": lead.matched_address, "extra": lead.extra or {},
@@ -54,18 +55,26 @@ def create_app(db_path: Optional[Path] = None) -> FastAPI:
 
     @app.get("/api/leads")
     def list_leads(state: Optional[str] = None, status: Optional[str] = None,
-                   q: Optional[str] = None):
+                   q: Optional[str] = None, county: Optional[str] = None,
+                   size: Optional[str] = None, has_phone: bool = False):
         with session() as s:
             stmt = select(Lead)
             if state:
                 stmt = stmt.where(Lead.state == state.upper())
             if status:
                 stmt = stmt.where(Lead.status.in_(status.split(",")))
+            if county:
+                stmt = stmt.where(Lead.county == county)
+            if size:
+                stmt = stmt.where(Lead.size.in_(size.split(",")))
+            if has_phone:
+                stmt = stmt.where(Lead.phone.is_not(None))
             if q:
                 like = f"%{q}%"
                 stmt = stmt.where(or_(Lead.park_name.ilike(like), Lead.owner_name.ilike(like),
                                       Lead.company.ilike(like), Lead.city.ilike(like),
-                                      Lead.street.ilike(like), Lead.phone.ilike(like)))
+                                      Lead.street.ilike(like), Lead.phone.ilike(like),
+                                      Lead.county.ilike(like)))
             leads = s.exec(stmt.order_by(Lead.state, Lead.city, Lead.park_name)).all()
             features, unmapped = [], []
             for lead in leads:
@@ -78,8 +87,12 @@ def create_app(db_path: Optional[Path] = None) -> FastAPI:
                 else:
                     unmapped.append(lead_props(lead))
             states = sorted({st for st in s.exec(select(Lead.state).distinct()).all() if st})
+            cstmt = select(Lead.county).distinct()
+            if state:
+                cstmt = cstmt.where(Lead.state == state.upper())
+            counties = sorted({c for c in s.exec(cstmt).all() if c})
         return {"type": "FeatureCollection", "features": features,
-                "unmapped": unmapped, "states": states}
+                "unmapped": unmapped, "states": states, "counties": counties}
 
     @app.patch("/api/leads/{lead_id}")
     def patch_lead(lead_id: int, patch: LeadPatch):

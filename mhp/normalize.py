@@ -22,6 +22,7 @@ HEADER_ALIASES: Dict[str, Iterable[str]] = {
     "city": ["city", "town", "municipality", "propertycity"],
     "state": ["state", "st", "province", "region", "propertystate"],
     "zip": ["zip", "zipcode", "zip code", "postal", "postalcode", "postcode", "propertyzip"],
+    "county": ["county", "countyname", "parish"],
     "source_id": ["id", "recordid", "record id", "externalid", "leadid"],
 }
 

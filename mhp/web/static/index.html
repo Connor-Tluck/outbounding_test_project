@@ -18,8 +18,18 @@
     <input id="q" type="search" placeholder="Search park, owner, city, phone">
     <div class="row">
       <select id="state"><option value="">All states</option></select>
-      <select id="status"><option value="">All statuses</option></select>
+      <select id="county"><option value="">All counties</option></select>
     </div>
+    <div class="row">
+      <select id="status"><option value="">All statuses</option></select>
+      <select id="size">
+        <option value="">Any size</option>
+        <option value="medium,large">51+ units</option>
+        <option value="large">100+ units</option>
+        <option value="small">Under 50 units</option>
+      </select>
+    </div>
+    <label class="check"><input id="has-phone" type="checkbox"> Has phone number</label>
     <div class="legend" id="legend"></div>
   </div>
   <ul id="list"></ul>
@@ -41,6 +51,10 @@
   <div id="d-sub" class="muted"></div>
   <dl id="d-fields"></dl>
   <a id="d-call" class="btn primary" href="#">Call</a>
+  <div class="research">
+    <div class="muted small">Find the owner</div>
+    <div id="d-research"></div>
+  </div>
   <label>Status
     <select id="d-status"></select>
   </label>

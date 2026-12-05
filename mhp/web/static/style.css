@@ -75,3 +75,9 @@ label.check input { width: auto; }
 .btn.ghost { background: transparent; }
 .btn.disabled { opacity: .4; pointer-events: none; }
 .placing #map-wrap { cursor: crosshair; outline: 3px solid var(--accent); outline-offset: -3px; }
+
+.research { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+#d-research { display: grid; gap: 4px; }
+#d-research a { color: var(--accent); text-decoration: none; font-size: 13px; }
+#d-research a:hover { text-decoration: underline; }
+#d-research a::after { content: " ↗"; color: var(--muted); }

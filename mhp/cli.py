@@ -52,13 +52,23 @@ def import_file(
 
 @app.command()
 def pull(
-    source: str = typer.Argument(..., help="zoominfo"),
-    state: Optional[str] = typer.Option(None, help="Two-letter state filter"),
-    limit: int = typer.Option(100, help="Max contacts to pull (each one uses vendor credits)"),
+    source: str = typer.Argument(..., help="hifld (free, nationwide park list) or zoominfo"),
+    state: List[str] = typer.Option([], "--state", help="Two-letter state; repeat for several"),
+    county: Optional[str] = typer.Option(None, help="County name (hifld only), e.g. 'Hidalgo'"),
+    min_size: str = typer.Option("small", help="hifld: small (all), medium (51+ units), large (100+)"),
+    with_phone: bool = typer.Option(False, "--with-phone", help="hifld: only parks with a listed phone"),
+    include_rv: bool = typer.Option(False, "--include-rv", help="hifld: include RV parks"),
+    limit: Optional[int] = typer.Option(None, help="Max records (zoominfo defaults to 100)"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Only show how many parks match"),
 ):
-    """Pull new leads from an API source."""
+    """Pull real leads from a data source."""
+    if source == "hifld":
+        _pull_hifld(state, county, min_size, with_phone, include_rv, limit, dry_run)
+        return
     if source != "zoominfo":
-        raise typer.BadParameter("Only 'zoominfo' is supported for pull. Use 'mhp enrich pipl' for Pipl.")
+        raise typer.BadParameter("Use 'hifld' or 'zoominfo'. For Pipl, use 'mhp enrich pipl'.")
+    limit = limit or 100
+    state = state[0] if state else None
     from mhp.sources.zoominfo import ZoomInfoSource
     try:
         src = ZoomInfoSource()
@@ -68,6 +78,54 @@ def pull(
     with get_session() as s:
         result = upsert_leads(s, src.fetch(state=state, limit=limit))
     typer.secho(f"ZoomInfo: {result.inserted} new, {result.merged} merged.", fg="green")
+
+
+def _pull_hifld(states, county, min_size, with_phone, include_rv, limit, dry_run):
+    from mhp.sources.hifld import HifldSource, build_where
+    try:
+        where = build_where(states, county, min_size, include_rv, with_phone)
+    except ValueError as e:
+        raise typer.BadParameter(str(e))
+    src = HifldSource()
+    try:
+        total = src.count(where)
+    except RuntimeError as e:
+        typer.secho(str(e), fg="red")
+        raise typer.Exit(1)
+    shown = min(total, limit) if limit else total
+    typer.echo(f"{total:,} parks match" + (f"; pulling {shown:,}" if not dry_run else "") + ".")
+    if dry_run or total == 0:
+        return
+    if not states and not county and not limit and total > 5000:
+        typer.confirm(f"That's the whole country ({total:,} parks). Continue?", abort=True)
+
+    def progress(done, tot):
+        typer.echo(f"  {done:,}/{tot:,} downloaded")
+
+    with get_session() as s:
+        result = upsert_leads(s, src.fetch(where=where, limit=limit, progress=progress))
+    typer.secho(f"HIFLD: {result.inserted:,} new, {result.merged:,} already in your list.", fg="green")
+    typer.echo("These parks already have coordinates, so no geocoding is needed. Run: mhp serve")
+
+
+@app.command()
+def remove(
+    source: str = typer.Option(..., "--source", help="Delete leads whose source matches, e.g. file:sample_leads.xlsx"),
+    yes: bool = typer.Option(False, "--yes", help="Skip the confirmation prompt"),
+):
+    """Delete leads that came from a given source (for example, sample data)."""
+    with get_session() as s:
+        leads = s.exec(select(Lead).where(Lead.source == source)).all()
+        if not leads:
+            sources = sorted({x for x in s.exec(select(Lead.source).distinct()).all()})
+            typer.echo(f"No leads with source '{source}'. Sources in your list: {', '.join(sources) or 'none'}")
+            raise typer.Exit(1)
+        if not yes:
+            typer.confirm(f"Permanently delete {len(leads)} leads from '{source}'?", abort=True)
+        for lead in leads:
+            s.delete(lead)
+        s.commit()
+    typer.secho(f"Deleted {len(leads)} leads.", fg="green")
 
 
 @app.command()

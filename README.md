@@ -28,6 +28,21 @@ Create a `.env` file in the project root. Every setting is optional:
 | `ZOOMINFO_USERNAME`, `ZOOMINFO_PASSWORD` | ZoomInfo Enterprise API |
 | `PIPL_API_KEY` | Pipl Search API |
 
+## Getting real leads (free)
+
+`mhp pull hifld` downloads the federal **HIFLD Mobile Home Parks** dataset (DHS / Oak Ridge National Lab):
+- About 53,000 US mobile home parks, each with name, address, office phone (about a third), county, size class (under 50, 51–100, 100+ units) and coordinates. No geocoding is needed.
+- **No owner names.** Use the "Find the owner" links on each lead (county property records, state business filings, Google) or a skip-tracing service.
+- Records were mostly validated around 2013. Expect some stale phones, closed parks and changed owners.
+- HIFLD Open shut down in August 2025. The tool reads public ArcGIS copies and falls back to a second copy if the first is down.
+
+```bash
+mhp pull hifld --state TX --dry-run                 # how many parks match
+mhp pull hifld --state TX --state OK --min-size medium --with-phone
+mhp pull hifld --state FL --county Polk
+mhp remove --source file:old_list.xlsx              # delete one import's leads
+```
+
 ## Usage
 
 ```bash

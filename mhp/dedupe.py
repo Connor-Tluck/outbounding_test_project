@@ -12,11 +12,17 @@ from mhp.models import Lead
 from mhp.sources.base import RawLead
 
 MERGEABLE = ("park_name", "owner_name", "company", "phone", "email",
-             "street", "city", "state", "zip", "source_id")
+             "street", "city", "state", "zip", "county", "size", "source_id")
 
 
 def to_lead_fields(raw: RawLead) -> dict:
+    extra = dict(raw.extra or {})
+    county = n.clean_str(raw.county) or n.clean_str(extra.pop("county", None))
+    extra.pop("county", None)
+    size = n.clean_str(extra.pop("size", None))
     return {
+        "county": county.replace(" County", "") if county else None,
+        "size": size.lower() if size else None,
         "park_name": n.clean_str(raw.park_name),
         "owner_name": n.clean_str(raw.owner_name),
         "company": n.clean_str(raw.company),
@@ -28,7 +34,7 @@ def to_lead_fields(raw: RawLead) -> dict:
         "zip": n.normalize_zip(raw.zip),
         "source_id": n.clean_str(raw.source_id),
         "source": raw.source,
-        "extra": {k: v for k, v in (raw.extra or {}).items() if n.clean_str(v) is not None},
+        "extra": {k: v for k, v in extra.items() if n.clean_str(v) is not None},
     }
 
 
@@ -37,6 +43,8 @@ def dedupe_key(fields: dict) -> Optional[str]:
     phone = fields.get("phone") or ""
     if fields.get("street"):
         return f"a:{n.address_key(fields['street'], fields.get('city'), fields.get('state'), fields.get('zip'))}|{phone}"
+    if fields.get("source_id") and not fields.get("source", "").startswith("file:"):
+        return f"s:{fields['source']}:{fields['source_id']}"
     if phone:
         return f"p:{phone}"
     if fields.get("email"):
@@ -66,6 +74,8 @@ def upsert_leads(session: Session, raws: Iterable[RawLead]) -> UpsertResult:
         existing = pending.get(key) or session.exec(select(Lead).where(Lead.dedupe_key == key)).first()
         if existing:
             _merge(existing, fields)
+            if existing.lat is None and raw.lat is not None and raw.lng is not None:
+                existing.lat, existing.lng, existing.geocode_status = raw.lat, raw.lng, "matched"
             result.merged += 1
             session.add(existing)
             pending[key] = existing

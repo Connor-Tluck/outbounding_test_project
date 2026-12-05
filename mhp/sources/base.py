@@ -17,6 +17,7 @@ class RawLead:
     city: Optional[str] = None
     state: Optional[str] = None
     zip: Optional[str] = None
+    county: Optional[str] = None
     source_id: Optional[str] = None
     lat: Optional[float] = None
     lng: Optional[float] = None
