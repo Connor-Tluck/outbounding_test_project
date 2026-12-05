@@ -4,7 +4,7 @@ Outbound prospecting for mobile home parks. The tool:
 1. Imports owner and park contacts from spreadsheets (and from ZoomInfo or Pipl once you have keys)
 2. Cleans the data and removes duplicates
 3. Geocodes addresses with the free US Census geocoder
-4. Shows every park on a Google Earth-style 3D map, where you can click a pin to see the owner, call them, and log notes
+4. Shows every park on a 3D satellite map, with no API key needed,, where you can click a pin to see the owner, call them, and log notes
 
 ```
 xlsx/csv ─┐
@@ -24,7 +24,6 @@ Create a `.env` file in the project root. Every setting is optional:
 
 | Variable | Purpose |
 |---|---|
-| `GOOGLE_MAPS_API_KEY` | Needed for the 3D map. In Google Cloud, enable **Maps JavaScript API** and restrict the key to `http://localhost:8000/*`. |
 | `MHP_DB_PATH` | SQLite file location (default `mhp.db`) |
 | `ZOOMINFO_USERNAME`, `ZOOMINFO_PASSWORD` | ZoomInfo Enterprise API |
 | `PIPL_API_KEY` | Pipl Search API |
@@ -44,6 +43,8 @@ mhp export leads.kmz --state TX       # open in Google Earth Pro or Earth Web
 To try it with the sample data, run `mhp import tests/fixtures/sample_leads.xlsx`. The names are fictional, the phone numbers use the reserved 555-01xx range, and the addresses are state capitols.
 
 ### The map
+- The map is [MapLibre GL](https://maplibre.org) with Esri satellite imagery and open 3D terrain, so **no API key is needed**. Right-drag, or Ctrl+drag, to tilt and rotate.
+- Esri's free imagery is meant for light, non-commercial use. For heavy commercial use, get an ArcGIS key or switch the tile URL in `app.js`.
 - Pins are colored by status: **new** is orange, **contacted** is blue, **interested** is green, and **dead** is gray.
 - Click a pin or a list row to fly to the park in 3D and open its details: owner, a click-to-call link, status, a Do Not Call flag, and notes. Changes save to SQLite.
 - **Not on map** lists the addresses Census couldn't match. Select one, click **Place on map**, and then click its location.

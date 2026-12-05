@@ -6,7 +6,6 @@ from typing import List, Optional
 import typer
 from sqlmodel import select
 
-from mhp import config
 from mhp.dedupe import upsert_leads
 from mhp.models import Lead, get_session
 from mhp.normalize import format_phone_display
@@ -160,9 +159,6 @@ def serve(host: str = "127.0.0.1", port: int = 8000):
     import uvicorn
     from mhp.web.app import create_app
 
-    if not config.google_maps_key():
-        typer.secho("GOOGLE_MAPS_API_KEY is not set, so the list view will work but the 3D map won't.",
-                    fg="yellow")
     typer.echo(f"Open http://{host}:{port}")
     uvicorn.run(create_app(), host=host, port=port, log_level="warning")
 

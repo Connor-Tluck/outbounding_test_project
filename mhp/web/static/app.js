@@ -1,12 +1,12 @@
 // MHP Prospector front end. Plain JS with no build step.
-// The 3D view uses Google Maps JS API's Map3DElement (photorealistic 3D tiles).
+// The map is MapLibre GL with satellite imagery and 3D terrain; no API key required.
 
 const COLORS = { new: "#f59e0b", contacted: "#3b82f6", interested: "#22c55e", dead: "#6b7280" };
 const $ = (id) => document.getElementById(id);
 
 const state = {
   cfg: null, data: null, selected: null, placing: false,
-  map: null, maps3d: null, PinElement: null, markers: new Map(), filterTimer: null,
+  map: null, markers: new Map(), filterTimer: null,
 };
 
 // ---------- helpers ----------
@@ -24,42 +24,56 @@ async function api(path, opts) {
   return r.json();
 }
 
-// ---------- Google Maps loading ----------
-function loadGoogleMaps(key) {
-  return new Promise((resolve, reject) => {
-    window.__mapsReady = resolve;
-    window.gm_authFailure = () => banner(
-      "Google rejected the Maps API key. Check that <b>Maps JavaScript API</b> is enabled " +
-      "and that the key allows <code>http://localhost:8000/*</code>.");
-    const s = document.createElement("script");
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}` +
-            `&v=beta&loading=async&callback=__mapsReady`;
-    s.onerror = () => reject(new Error("Could not load Google Maps"));
-    document.head.append(s);
-  });
-}
+// ---------- map (MapLibre GL, no API key) ----------
+// Satellite imagery: Esri World Imagery. Roads and labels: Esri reference overlay.
+// Terrain: AWS open elevation tiles (Terrarium encoding).
+const MAP_STYLE = {
+  version: 8,
+  glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+  sources: {
+    satellite: {
+      type: "raster", tileSize: 256, maxzoom: 19,
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      attribution: "Imagery © Esri, Maxar, Earthstar Geographics",
+    },
+    roads: {
+      type: "raster", tileSize: 256, maxzoom: 19,
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"],
+    },
+    labels: {
+      type: "raster", tileSize: 256, maxzoom: 19,
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
+    },
+    terrain: {
+      type: "raster-dem", tileSize: 256, maxzoom: 15, encoding: "terrarium",
+      tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+      attribution: "Terrain: Mapzen / AWS Open Data",
+    },
+  },
+  layers: [
+    { id: "satellite", type: "raster", source: "satellite" },
+    { id: "roads", type: "raster", source: "roads", paint: { "raster-opacity": 0.7 } },
+    { id: "labels", type: "raster", source: "labels" },
+  ],
+  sky: { "sky-color": "#88b5e8", "horizon-color": "#d6e6f5", "sky-horizon-blend": 0.6, "atmosphere-blend": 0.8 },
+};
 
 async function initMap() {
-  if (!state.cfg.googleMapsApiKey) {
-    banner("No map yet. Set <code>GOOGLE_MAPS_API_KEY</code> in <code>.env</code> and restart " +
-           "<code>mhp serve</code>. The lead list and editing still work without it.");
+  if (!window.maplibregl) {
+    banner("Map library failed to load. Check your internet connection and refresh.");
     return;
   }
-  try {
-    await loadGoogleMaps(state.cfg.googleMapsApiKey);
-    state.maps3d = await google.maps.importLibrary("maps3d");
-    ({ PinElement: state.PinElement } = await google.maps.importLibrary("marker"));
-  } catch (e) {
-    banner(`Map failed to load: ${e.message}`);
-    return;
-  }
-  const { Map3DElement, MapMode } = state.maps3d;
-  state.map = new Map3DElement({
-    center: { lat: 39.5, lng: -98.35, altitude: 0 }, range: 5_000_000, tilt: 0, heading: 0,
-    mode: MapMode ? MapMode.HYBRID : "HYBRID",
+  state.map = new maplibregl.Map({
+    container: "map", style: MAP_STYLE, center: [-98.35, 39.5], zoom: 3.3,
+    pitch: 0, maxPitch: 80, attributionControl: { compact: true },
   });
-  state.map.addEventListener("gmp-click", onMapClick);
-  $("map").replaceWith(state.map);
+  state.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+  state.map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
+  state.map.on("click", onMapClick);
+  new ResizeObserver(() => state.map.resize()).observe($("map-wrap"));
+  await new Promise((resolve) => state.map.on("load", resolve));
+  try { state.map.setProjection({ type: "globe" }); } catch (_) { /* older MapLibre: flat map */ }
+  state.map.setTerrain({ source: "terrain", exaggeration: 1.5 });
 }
 
 // ---------- data ----------
@@ -110,21 +124,16 @@ function renderList() {
 // ---------- markers ----------
 function renderMarkers() {
   if (!state.map) return;
-  const { Marker3DInteractiveElement } = state.maps3d;
   for (const m of state.markers.values()) m.remove();
   state.markers.clear();
   for (const f of state.data.features) {
     const p = f.properties;
-    const [lng, lat] = f.geometry.coordinates;
-    const marker = new Marker3DInteractiveElement({
-      position: { lat, lng, altitude: 25 }, altitudeMode: "RELATIVE_TO_GROUND", extruded: true,
-    });
-    marker.append(new state.PinElement({
-      background: COLORS[p.status], borderColor: "#111", glyphColor: "#111",
-      scale: p.id === state.selected?.id ? 1.4 : 1,
-    }));
-    marker.addEventListener("gmp-click", () => select(p.id, { fly: false }));
-    state.map.append(marker);
+    const pin = el("div", { className: "pin" + (p.id === state.selected?.id ? " selected" : "") });
+    pin.style.setProperty("--c", COLORS[p.status] || COLORS.new);
+    const node = el("div", { className: "pin-wrap", title: title(p) }, pin);  // MapLibre owns node's transform
+    node.addEventListener("click", (e) => { e.stopPropagation(); select(p.id, { fly: false }); });
+    const marker = new maplibregl.Marker({ element: node, anchor: "bottom" })
+      .setLngLat(f.geometry.coordinates).addTo(state.map);
     state.markers.set(p.id, marker);
   }
 }
@@ -133,19 +142,13 @@ function fitToLeads() {
   if (!state.map || !state.data.features.length) return;
   const pts = state.data.features.map((f) => f.geometry.coordinates);
   const lngs = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
-  const [minLng, maxLng, minLat, maxLat] = [Math.min(...lngs), Math.max(...lngs), Math.min(...lats), Math.max(...lats)];
-  const center = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2, altitude: 0 };
-  const spanKm = Math.max((maxLat - minLat) * 111, (maxLng - minLng) * 111 * Math.cos(center.lat * Math.PI / 180));
-  const range = Math.min(Math.max(spanKm * 1800, 3000), 8_000_000);
-  state.map.flyCameraTo({ endCamera: { center, range, tilt: 0, heading: 0 }, durationMillis: 1500 });
+  const bounds = [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+  state.map.fitBounds(bounds, { padding: 80, maxZoom: 15, pitch: 0, bearing: 0, duration: 1500 });
 }
 
 function flyTo(p) {
   if (!state.map || p.lat == null) return;
-  state.map.flyCameraTo({
-    endCamera: { center: { lat: p.lat, lng: p.lng, altitude: 0 }, range: 700, tilt: 60, heading: 0 },
-    durationMillis: 2000,
-  });
+  state.map.flyTo({ center: [p.lng, p.lat], zoom: 17, pitch: 60, bearing: -20, duration: 2500 });
 }
 
 // ---------- detail panel ----------
@@ -211,8 +214,8 @@ function setPlacing(on) {
 }
 
 function onMapClick(e) {
-  if (!state.placing || !state.selected || !e.position) return;
-  const { lat, lng } = e.position;
+  if (!state.placing || !state.selected || !e.lngLat) return;
+  const { lat, lng } = e.lngLat;
   setPlacing(false);
   save({ lat, lng });
 }
