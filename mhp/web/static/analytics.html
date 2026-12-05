@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics · MHP Prospector</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="page-main analytics">
+  <div class="page-head">
+    <div>
+      <h1>Engagement</h1>
+      <div id="window-label" class="muted"></div>
+    </div>
+    <div class="row-inline">
+      <div class="seg" id="days">
+        <button data-days="7">7 days</button>
+        <button data-days="30" class="active">30 days</button>
+        <button data-days="90">90 days</button>
+      </div>
+      <select id="state"><option value="">All states</option></select>
+    </div>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Pipeline</h2>
+      <p class="muted small">Every lead by current status</p>
+      <div id="pipeline"></div>
+    </section>
+    <section class="card">
+      <h2>Call outcomes</h2>
+      <p class="muted small" id="outcomes-sub"></p>
+      <div id="outcomes"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Calls per day</h2>
+        <p class="muted small">Calls logged each day, split by whether you reached someone</p>
+      </div>
+      <div class="legend" id="calls-legend"></div>
+    </div>
+    <div id="calls-chart" class="chart"></div>
+    <details class="table-toggle"><summary>Show as table</summary><div id="calls-table"></div></details>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <h2>Follow-ups due</h2>
+        <a href="/leads?follow_up=due" class="small">Open in Leads →</a>
+      </div>
+      <ul id="followups" class="feed"></ul>
+    </section>
+    <section class="card">
+      <h2>Recent activity</h2>
+      <ul id="recent" class="feed"></ul>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>By state</h2>
+    <p class="muted small">Where your effort is going. "Worked" means any status other than new. Click a state to filter.</p>
+    <div class="table-wrap"><table id="states"></table></div>
+  </section>
+</main>
+<div id="tooltip" class="tooltip" hidden></div>
+<script src="/static/common.js"></script>
+<script src="/static/analytics.js"></script>
+</body>
+</html>

@@ -9,67 +9,47 @@
 <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
 </head>
 <body>
-<aside id="sidebar">
-  <header>
-    <h1>MHP Prospector</h1>
-    <div id="counts" class="muted"></div>
-  </header>
-  <div class="filters">
-    <input id="q" type="search" placeholder="Search park, owner, city, phone">
-    <div class="row">
-      <select id="state"><option value="">All states</option></select>
-      <select id="county"><option value="">All counties</option></select>
+<div class="page-map">
+  <aside id="sidebar">
+    <header>
+      <div id="counts" class="muted"></div>
+    </header>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search park, city, county, phone">
+      <div class="row">
+        <select id="state"><option value="">All states</option></select>
+        <select id="county"><option value="">All counties</option></select>
+      </div>
+      <div class="row">
+        <select id="status"><option value="">All statuses</option></select>
+        <select id="size">
+          <option value="">Any size</option>
+          <option value="medium,large">51+ units</option>
+          <option value="large">100+ units</option>
+          <option value="small">Under 50 units</option>
+        </select>
+      </div>
+      <label class="check"><input id="has-phone" type="checkbox"> Has phone number</label>
+      <div class="legend" id="legend"></div>
     </div>
-    <div class="row">
-      <select id="status"><option value="">All statuses</option></select>
-      <select id="size">
-        <option value="">Any size</option>
-        <option value="medium,large">51+ units</option>
-        <option value="large">100+ units</option>
-        <option value="small">Under 50 units</option>
-      </select>
-    </div>
-    <label class="check"><input id="has-phone" type="checkbox"> Has phone number</label>
-    <div class="legend" id="legend"></div>
-  </div>
-  <ul id="list"></ul>
-  <details id="unmapped-wrap">
-    <summary>Not on map (<span id="unmapped-count">0</span>)</summary>
-    <p class="muted small">These addresses didn't geocode. Select one, then click "Place on map".</p>
-    <ul id="unmapped"></ul>
-  </details>
-</aside>
+    <ul id="list"></ul>
+    <details id="unmapped-wrap">
+      <summary>Not on map (<span id="unmapped-count">0</span>)</summary>
+      <p class="muted small">These addresses didn't geocode. Select one, then click "Place on map".</p>
+      <ul id="unmapped"></ul>
+    </details>
+  </aside>
 
-<main id="map-wrap">
-  <div id="map"></div>
-  <div id="banner" hidden></div>
-</main>
+  <main id="map-wrap">
+    <div id="map"></div>
+    <div id="banner" hidden></div>
+  </main>
 
-<aside id="detail" hidden>
-  <button id="close" aria-label="Close">×</button>
-  <h2 id="d-title"></h2>
-  <div id="d-sub" class="muted"></div>
-  <dl id="d-fields"></dl>
-  <a id="d-call" class="btn primary" href="#">Call</a>
-  <div class="research">
-    <div class="muted small">Find the owner</div>
-    <div id="d-research"></div>
-  </div>
-  <label>Status
-    <select id="d-status"></select>
-  </label>
-  <label class="check"><input id="d-dnc" type="checkbox"> On Do Not Call list</label>
-  <label>Notes
-    <textarea id="d-notes" rows="5" placeholder="Call notes, asking price, unit count..."></textarea>
-  </label>
-  <div class="row">
-    <button id="d-save" class="btn">Save</button>
-    <button id="d-place" class="btn ghost">Place on map</button>
-  </div>
-  <div id="d-saved" class="muted small"></div>
-  <p class="muted small">Check federal and state Do Not Call rules before you dial.</p>
-</aside>
+  <aside id="detail" hidden></aside>
+</div>
 
+<script src="/static/common.js"></script>
+<script src="/static/detail.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

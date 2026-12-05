@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leads · MHP Prospector</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="page-split">
+  <main class="page-main">
+    <div class="page-head">
+      <div>
+        <h1>Leads</h1>
+        <div id="summary" class="muted"></div>
+      </div>
+      <div class="row-inline">
+        <a id="export" class="btn" href="/api/leads/export.csv" download>Export CSV</a>
+      </div>
+    </div>
+
+    <div class="quick" id="quick">
+      <button class="pill" data-quick="">All leads</button>
+      <button class="pill" data-quick="due">Follow-ups due</button>
+      <button class="pill" data-quick="never">Never called</button>
+      <button class="pill" data-quick="interested">Interested</button>
+      <button class="pill" data-quick="contacted">Contacted</button>
+    </div>
+
+    <div class="filterbar">
+      <input id="q" type="search" placeholder="Search park, city, county, phone, notes">
+      <select id="state"><option value="">All states</option></select>
+      <select id="county"><option value="">All counties</option></select>
+      <select id="status"><option value="">All statuses</option></select>
+      <select id="size">
+        <option value="">Any size</option>
+        <option value="medium,large">51+ units</option>
+        <option value="large">100+ units</option>
+        <option value="small">Under 50 units</option>
+      </select>
+      <label class="check"><input id="has-phone" type="checkbox"> Has phone</label>
+      <label class="check"><input id="never-called" type="checkbox"> Never called</label>
+      <label class="check"><input id="due" type="checkbox"> Follow-up due</label>
+    </div>
+
+    <div id="bulkbar" class="bulkbar" hidden>
+      <span id="bulk-count"></span>
+      <select id="bulk-status"><option value="">Set status…</option></select>
+      <input id="bulk-date" type="date" title="Set follow-up date">
+      <button id="bulk-apply" class="btn small primary">Apply</button>
+      <button id="bulk-clear" class="btn small ghost">Clear selection</button>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table">
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <span id="range" class="muted"></span>
+      <select id="page-size">
+        <option>25</option><option selected>50</option><option>100</option><option>250</option>
+      </select>
+      <button id="prev" class="btn small">‹ Prev</button>
+      <button id="next" class="btn small">Next ›</button>
+    </div>
+  </main>
+  <aside id="detail" hidden></aside>
+</div>
+<script src="/static/common.js"></script>
+<script src="/static/detail.js"></script>
+<script src="/static/leads.js"></script>
+</body>
+</html>

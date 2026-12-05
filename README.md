@@ -64,6 +64,26 @@ To try it with the sample data, run `mhp import tests/fixtures/sample_leads.xlsx
 - Click a pin or a list row to fly to the park in 3D and open its details: owner, a click-to-call link, status, a Do Not Call flag, and notes. Changes save to SQLite.
 - **Not on map** lists the addresses Census couldn't match. Select one, click **Place on map**, and then click its location.
 
+### Leads page (`/leads`)
+- A table of every lead with search; filters for state, county, status and size; and toggles for "has phone", "never called" and "follow-up due".
+- Click a column header to sort. Shortcut pills: Follow-ups due, Never called, Interested, Contacted.
+- Change a lead's status inline, or check rows to set the status or follow-up date for many leads at once.
+- **Export CSV** downloads whatever the current filters show.
+- Click a row to open the lead panel, the same one the map uses.
+
+### Logging engagement
+In the lead panel (on the Map or Leads page):
+- **Log a call** with one click: no answer, voicemail, spoke to manager, spoke to owner, wrong number, or not interested. Add an optional note.
+- Logging the first call moves a lead from *new* to *contacted*. "Not interested" marks it *dead*.
+- **Follow-up**: pick a date, or use Tomorrow / 3 days / 1 week / 1 month. Due follow-ups are highlighted.
+- **History** lists every call, status change and notes edit.
+
+### Analytics page (`/analytics`)
+- Covers the last 7, 30 or 90 days, for all states or just one.
+- KPIs: total leads, leads worked, interested, calls (with the change from the previous period), connect rate (calls where you reached someone), and follow-ups due.
+- Pipeline by status; call outcomes; calls per day, split by whether you reached someone (also viewable as a table).
+- The follow-ups due list, a recent activity feed, and a by-state table of where your effort is going.
+
 ### Importing spreadsheets
 - Headers such as `Owner`, `Owner Name`, `Contact`, `Phone #`, `Property Address`, `ST`, and `Zip Code` are recognized automatically.
 - Columns that aren't recognized (for example `Units` or `Lot Size`) are kept and shown on the lead as extra info.
