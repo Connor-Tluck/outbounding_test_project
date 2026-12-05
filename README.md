@@ -4,7 +4,7 @@ Outbound prospecting for mobile home parks. The tool:
 1. Imports owner and park contacts from spreadsheets (and from ZoomInfo or Pipl once you have keys)
 2. Cleans the data and removes duplicates
 3. Geocodes addresses with the free US Census geocoder
-4. Shows every park on a 3D satellite map, with no API key needed,, where you can click a pin to see the owner, call them, and log notes
+4. Shows every park on a 3D satellite map, with no API key needed, where you can click a pin to see the owner, call them, and log notes
 
 ```
 xlsx/csv ─┐
