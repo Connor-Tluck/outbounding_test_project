@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MHP Prospector</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <header>
+    <h1>MHP Prospector</h1>
+    <div id="counts" class="muted"></div>
+  </header>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search park, owner, city, phone">
+    <div class="row">
+      <select id="state"><option value="">All states</option></select>
+      <select id="status"><option value="">All statuses</option></select>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <ul id="list"></ul>
+  <details id="unmapped-wrap">
+    <summary>Not on map (<span id="unmapped-count">0</span>)</summary>
+    <p class="muted small">These addresses didn't geocode. Select one, then click "Place on map".</p>
+    <ul id="unmapped"></ul>
+  </details>
+</aside>
+
+<main id="map-wrap">
+  <div id="map"></div>
+  <div id="banner" hidden></div>
+</main>
+
+<aside id="detail" hidden>
+  <button id="close" aria-label="Close">×</button>
+  <h2 id="d-title"></h2>
+  <div id="d-sub" class="muted"></div>
+  <dl id="d-fields"></dl>
+  <a id="d-call" class="btn primary" href="#">Call</a>
+  <label>Status
+    <select id="d-status"></select>
+  </label>
+  <label class="check"><input id="d-dnc" type="checkbox"> On Do Not Call list</label>
+  <label>Notes
+    <textarea id="d-notes" rows="5" placeholder="Call notes, asking price, unit count..."></textarea>
+  </label>
+  <div class="row">
+    <button id="d-save" class="btn">Save</button>
+    <button id="d-place" class="btn ghost">Place on map</button>
+  </div>
+  <div id="d-saved" class="muted small"></div>
+  <p class="muted small">Check federal and state Do Not Call rules before you dial.</p>
+</aside>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

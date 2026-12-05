@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+from sqlalchemy import Column
+from sqlalchemy.types import JSON
+from sqlmodel import Field, Session, SQLModel, create_engine
+
+from mhp import config
+
+LEAD_STATUSES = ("new", "contacted", "interested", "dead")
+GEOCODE_STATUSES = ("pending", "matched", "tie", "no_match", "manual")
+
+
+class Lead(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    park_name: Optional[str] = None
+    owner_name: Optional[str] = None
+    company: Optional[str] = None
+    phone: Optional[str] = None  # E.164 when parseable
+    email: Optional[str] = None
+    street: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = Field(default=None, index=True)
+    zip: Optional[str] = None
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    geocode_status: str = Field(default="pending", index=True)
+    matched_address: Optional[str] = None
+    source: str = "unknown"
+    source_id: Optional[str] = None
+    status: str = Field(default="new", index=True)
+    dnc: bool = False
+    notes: Optional[str] = None
+    dedupe_key: Optional[str] = Field(default=None, index=True, unique=True)
+    extra: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    def one_line_address(self) -> str:
+        parts = [self.street, self.city, " ".join(p for p in (self.state, self.zip) if p)]
+        return ", ".join(p for p in parts if p)
+
+
+_engines: dict = {}
+
+
+def get_engine(path: Optional[Path] = None):
+    path = Path(path or config.db_path())
+    key = str(path.resolve()) if str(path) != ":memory:" else ":memory:"
+    if key not in _engines:
+        url = "sqlite://" if key == ":memory:" else f"sqlite:///{path}"
+        engine = create_engine(url, connect_args={"check_same_thread": False})
+        SQLModel.metadata.create_all(engine)
+        _engines[key] = engine
+    return _engines[key]
+
+
+def get_session(path: Optional[Path] = None) -> Session:
+    return Session(get_engine(path))
